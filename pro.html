@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Health & Fitness Tracker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f5f7fa;
+    }
+    header {
+      background: #4CAF50;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 24px;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 20px;
+      color: #333;
+    }
+    input, button, select {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    ul {
+      padding: 0;
+      list-style: none;
+    }
+    li {
+      background: #f1f1f1;
+      margin: 5px 0;
+      padding: 8px;
+      border-radius: 6px;
+    }
+    canvas {
+      width: 100% !important;
+      height: 300px !important;
+    }
+  </style>
+</head>
+<body>
+
+  <header>🏋️‍♂️ Health & Fitness Tracker</header>
+
+  <div class="container">
+    <!-- Exercise Logging -->
+    <div class="card">
+      <h2>Exercise Logging</h2>
+      <input type="text" id="exerciseName" placeholder="Exercise (e.g. Running)">
+      <input type="number" id="exerciseDuration" placeholder="Duration (mins)">
+      <button onclick="addExercise()">Add Exercise</button>
+      <ul id="exerciseList"></ul>
+    </div>
+
+    <!-- Meal Tracking -->
+    <div class="card">
+      <h2>Meal Tracking</h2>
+      <input type="text" id="mealName" placeholder="Meal (e.g. Breakfast)">
+      <input type="number" id="mealCalories" placeholder="Calories">
+      <button onclick="addMeal()">Add Meal</button>
+      <ul id="mealList"></ul>
+    </div>
+
+    <!-- Progress Charts -->
+    <div class="card">
+      <h2>Progress Chart (Weight)</h2>
+      <input type="number" id="weightInput" placeholder="Enter weight (kg)">
+      <button onclick="addWeight()">Add Weight</button>
+      <canvas id="weightChart"></canvas>
+    </div>
+
+    <!-- Goal Setting -->
+    <div class="card">
+      <h2>Fitness Goal</h2>
+      <select id="goalType">
+        <option value="Lose Weight">Lose Weight</option>
+        <option value="Build Muscle">Build Muscle</option>
+        <option value="Improve Stamina">Improve Stamina</option>
+      </select>
+      <input type="text" id="goalTarget" placeholder="Target (e.g. 65kg)">
+      <button onclick="setGoal()">Set Goal</button>
+      <p id="goalDisplay"><b>No Goal Set</b></p>
+    </div>
+  </div>
+
+  <!-- Chart.js Library -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    // Load from Local Storage
+    let exercises = JSON.parse(localStorage.getItem("exercises")) || [];
+    let meals = JSON.parse(localStorage.getItem("meals")) || [];
+    let weights = JSON.parse(localStorage.getItem("weights")) || [];
+    let goal = localStorage.getItem("goal") || "";
+
+    const exerciseList = document.getElementById("exerciseList");
+    const mealList = document.getElementById("mealList");
+    const goalDisplay = document.getElementById("goalDisplay");
+
+    // Add Exercise
+    function addExercise() {
+      let name = document.getElementById("exerciseName").value;
+      let duration = document.getElementById("exerciseDuration").value;
+      if(name && duration){
+        exercises.push(`${name} - ${duration} mins`);
+        localStorage.setItem("exercises", JSON.stringify(exercises));
+        renderExercises();
+      }
+    }
+
+    function renderExercises(){
+      exerciseList.innerHTML = "";
+      exercises.forEach(ex => {
+        let li = document.createElement("li");
+        li.textContent = ex;
+        exerciseList.appendChild(li);
+      });
+    }
+
+    // Add Meal
+    function addMeal() {
+      let meal = document.getElementById("mealName").value;
+      let calories = document.getElementById("mealCalories").value;
+      if(meal && calories){
+        meals.push(`${meal} - ${calories} cal`);
+        localStorage.setItem("meals", JSON.stringify(meals));
+        renderMeals();
+      }
+    }
+
+    function renderMeals(){
+      mealList.innerHTML = "";
+      meals.forEach(m => {
+        let li = document.createElement("li");
+        li.textContent = m;
+        mealList.appendChild(li);
+      });
+    }
+
+    // Weight Progress
+    function addWeight() {
+      let weight = document.getElementById("weightInput").value;
+      if(weight){
+        weights.push(weight);
+        localStorage.setItem("weights", JSON.stringify(weights));
+        updateChart();
+      }
+    }
+
+    let ctx = document.getElementById("weightChart").getContext("2d");
+    let weightChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: weights.map((_,i)=>`Day ${i+1}`),
+        datasets: [{
+          label: "Weight (kg)",
+          data: weights,
+          borderColor: "green",
+          fill: false
+        }]
+      }
+    });
+
+    function updateChart(){
+      weightChart.data.labels = weights.map((_,i)=>`Day ${i+1}`);
+      weightChart.data.datasets[0].data = weights;
+      weightChart.update();
+    }
+
+    // Goal Setting
+    function setGoal(){
+      let type = document.getElementById("goalType").value;
+      let target = document.getElementById("goalTarget").value;
+      if(type && target){
+        goal = `${type} - Target: ${target}`;
+        localStorage.setItem("goal", goal);
+        renderGoal();
+      }
+    }
+
+    function renderGoal(){
+      goalDisplay.innerHTML = `<b>${goal}</b>`;
+    }
+
+    // Initialize
+    renderExercises();
+    renderMeals();
+    renderGoal();
+    updateChart();
+
+  </script>
+
+</body>
+</html>
